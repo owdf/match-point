@@ -43,14 +43,19 @@ export function getLowScoreItems(scores = []) {
     })
 }
 
+export function getMarkerMilliseconds(marker) {
+  const exact = Number(marker?.timeMilliseconds)
+  if (Number.isFinite(exact) && exact > 0) return exact
+  return Math.max(0, Math.floor((Number(marker?.timeSeconds) || 0) * 1000))
+}
+
 export function getSortedMarkers(markers = []) {
   const source = Array.isArray(markers) ? markers : []
   return [...source]
     .filter((item) => item && typeof item === 'object')
     .sort((a, b) => {
-      const aTime = Number(a.timeMilliseconds) || (Number(a.timeSeconds) || 0) * 1000
-      const bTime = Number(b.timeMilliseconds) || (Number(b.timeSeconds) || 0) * 1000
-      if (aTime !== bTime) return aTime - bTime
+      const delta = getMarkerMilliseconds(a) - getMarkerMilliseconds(b)
+      if (delta) return delta
       return String(a.createdAt || '').localeCompare(String(b.createdAt || ''))
     })
 }
@@ -186,7 +191,7 @@ export function getRecordStageDeviations(record = {}) {
   return calcStageDeviation(record.stages || [])
 }
 
-function getMarkerTimeText(marker) {
+export function getMarkerTimeText(marker) {
   if (marker.timeText) return marker.timeText
   if (marker.timeMilliseconds) return formatDurationWithMs(Number(marker.timeMilliseconds) || 0)
   return marker.timeText || formatDuration(Number(marker.timeSeconds) || 0)

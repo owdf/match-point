@@ -75,6 +75,7 @@
 </template>
 
 <script setup>
+import { clone } from '../../utils/training-data.js'
 import { computed, ref } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import {
@@ -94,10 +95,6 @@ const totalScore = computed(() => {
 })
 
 const level = computed(() => getScoreLevel(totalScore.value))
-
-function clone(data) {
-  return JSON.parse(JSON.stringify(data))
-}
 
 function normalizeScoreItem(item) {
   return {

@@ -28,7 +28,7 @@
         </view>
         <view class="marker-list">
           <view v-for="marker in sortedMarkers" :key="marker.id" class="marker-row">
-            <text class="marker-time">{{ getMarkerTime(marker) }}</text>
+            <text class="marker-time">{{ getMarkerTimeText(marker) }}</text>
             <view class="marker-main">
               <text class="marker-title">{{ marker.type || '未分类' }} · {{ marker.stageName || '未记录阶段' }}</text>
               <text v-if="marker.note" class="marker-note">{{ marker.note }}</text>
@@ -97,10 +97,11 @@ import {
   generateTrainingReport,
   getRecordStageDeviations,
   getScoreReasonSummary,
+  getMarkerTimeText,
   getSortedMarkers
 } from '../../utils/report.js'
 import { saveReportImage } from '../../utils/export.js'
-import { formatDuration, formatDurationWithMs, getFormattedDate } from '../../utils/time.js'
+import { formatDuration, getFormattedDate } from '../../utils/time.js'
 
 const instance = getCurrentInstance()
 const record = ref(null)
@@ -139,12 +140,6 @@ const dateText = computed(() => {
   if (!record.value) return ''
   return getFormattedDate(record.value.startedAt || record.value.createdAt)
 })
-
-function getMarkerTime(marker) {
-  if (marker.timeText) return marker.timeText
-  if (marker.timeMilliseconds) return formatDurationWithMs(marker.timeMilliseconds || 0)
-  return marker.timeText || formatDuration(marker.timeSeconds || 0)
-}
 
 function copyReport() {
   uni.setClipboardData({

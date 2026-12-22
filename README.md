@@ -1,132 +1,58 @@
-<div align="center">
-
-<img src="static/logo.png" alt="Match Point logo" width="104" />
-
 # Match Point 赛点
 
-**技能比赛训练的离线计时、标记、评分与复盘工具。**
+赛点帮助参加技能比赛的选手按阶段计时、标记卡顿和设备异常，并把检查结果、自评分数和下一轮计划保存到同一份训练记录。项目使用 uni-app 和 Vue 3，无需注册账号。训练数据保存在当前浏览器或应用的本地存储中。
 
-[![CI](https://github.com/owdf/match-point/actions/workflows/ci.yml/badge.svg)](https://github.com/owdf/match-point/actions/workflows/ci.yml)
-[![Pages](https://github.com/owdf/match-point/actions/workflows/pages.yml/badge.svg)](https://owdf.github.io/match-point/)
-[![Release](https://img.shields.io/github/v/release/owdf/match-point?display_name=tag)](https://github.com/owdf/match-point/releases/latest)
-[![License](https://img.shields.io/github/license/owdf/match-point)](LICENSE)
+[打开网页端](https://owdf.github.io/match-point/) · [版本下载](https://github.com/owdf/match-point/releases) · [English](README_EN.md) · [反馈问题](https://github.com/owdf/match-point/issues)
 
-[立即在线使用](https://owdf.github.io/match-point/) · [English](README_EN.md) · [报告问题](https://github.com/owdf/match-point/issues/new)
+![赛点首页](docs/home.png)
 
-</div>
+## 完成一次训练
 
-![Match Point 首页真实截图](docs/home.png)
+1. 在首页点 **开始训练**。内置 60 分钟技能比赛、55 分钟冲刺、项目答辩和设备调试四套模板，也可以在“训练”页新建模板。
+2. 点 **开始**，用“上一阶段”和“下一阶段”切换当前任务。以 60 分钟模板为例，目标时间为 55 分钟，剩下 5 分钟可用于收尾。超过总时长后页面会标注超时。
+3. 发生卡顿或设备异常时，点对应的快捷标记。点 **标记时间** 会记录当前节点并打开编辑框，可补充原因。全屏页也能标记、暂停和继续。
+4. 点 **结束训练**，逐项检查后进入自评。点 **保存并生成报告**，再到“记录”查看历史详情。报告支持复制文本，图片保存取决于运行平台。
+5. 在“工具”页可做赛前检查、计算节点时间差，以及导出和恢复训练数据。
 
-## 为什么做它
+普通页和全屏页共用一份当前训练草稿。运行中离开页面会保留计时状态，重新打开同一模板时按保存时间补算离开时长。希望排除休息时间时，先点暂停。切换模板并开始另一场训练前，请先完成或备份当前训练。
 
-技能比赛训练不是单纯倒计时。选手还要控制每个阶段的节奏、记录卡顿和设备异常、完成赛前检查、按评分项自评，并在下一轮训练前找到最值得改的地方。
+## 离线使用与备份
 
-纸笔和普通计时器会把这些信息拆散。Match Point 把完整训练闭环放进一个本地优先工具：
-
-> 选模板 → 计时 → 标记 → 检查 → 评分 → 复盘 → 备份
-
-无需账号，项目代码不调用 AI 或业务服务器。首次打开在线版需要网络；资源缓存完成后，可作为 PWA 离线使用。训练数据保存在当前浏览器或 App 的本地存储中。
-
-## 直接使用
-
-### 安装 PWA
-
-1. 在 Chrome、Edge 或 Android 浏览器中打开 [Match Point 在线版](https://owdf.github.io/match-point/)；
-2. 使用地址栏的“安装”按钮，或浏览器菜单中的“添加到主屏幕”；
-3. 至少完整打开一次应用，随后即可离线启动。
-
-PWA 是当前推荐版本：无需注册、无需 APK、手机和电脑都能用。
-
-### 下载离线包
-
-[GitHub Releases](https://github.com/owdf/match-point/releases/latest) 提供 `MatchPoint-PWA.zip` 和 `SHA256SUMS.txt`。解压后的静态文件需要通过 HTTP 服务器打开，Service Worker 不能在 `file://` 下运行：
-
-```powershell
-npx serve .
-```
-
-### Android 原生包
-
-仓库保留 uni-app Android 配置和完整尺寸图标，可通过 HBuilderX 构建。公开 Release 暂不冒充“正式 APK”：稳定的 Android 更新必须使用长期保存的私有签名密钥，一次性或公开密钥会破坏后续安全更新。当前用户请优先安装 PWA。
-
-## 核心功能
-
-- 4 套内置训练模板，并支持自定义总时长、目标时间和训练阶段；
-- 毫秒级总计时与阶段计时，支持暂停、前后切换、全屏显示和后台补算；
-- 快捷标记讲解、演示、设备异常、表达卡顿和超时风险；
-- 训练草稿自动保存，意外退出后可恢复；
-- 训练清单、7 项自评和扣分原因；
-- 自动分析最长标记区间、阶段偏差、常见低分项和超时阶段；
-- 复盘报告文本与图片导出；
-- 5 类 29 项赛前检查；
-- JSON 备份、导入恢复和本地数据清理；
-- 无账号、无云端数据库、无遥测配置。
-
-## 数据与隐私
-
-| 数据 | 存储位置 |
-|---|---|
-| 模板 | 当前浏览器或 App 的本地 Storage |
-| 训练记录 | 当前浏览器或 App 的本地 Storage |
-| 未完成草稿 | 当前浏览器或 App 的本地 Storage |
-| 赛前检查 | 当前浏览器或 App 的本地 Storage |
-| 设置 | 当前浏览器或 App 的本地 Storage |
-
-清除站点数据、浏览器数据或卸载 App 会删除本地记录。换设备或清理数据前，请在“工具 → 数据备份”中导出 JSON。
-
-备份导入会替换模板、记录、设置、检查状态和当前草稿。v1.4.0 会校正无效的负时长、超范围分数和空阶段，避免损坏统计。
+- **安装网页端**。首次联网打开网页，在支持安装的浏览器里选择“安装应用”或“添加到主屏幕”。离线前先在线访问将要使用的页面。服务工作线程缓存应用入口和访问过的资源，未缓存的页面仍可能需要网络。
+- **使用下载包**。若所选版本提供 `MatchPoint-PWA.zip`，解压后在解压目录执行 `python -m http.server 8080 --bind 127.0.0.1`，浏览器打开 [本机入口](http://127.0.0.1:8080/)。直接双击 HTML 无法启用服务工作线程。
+- **换机或清理前先备份**。在“工具 → 数据备份”点“生成备份”，复制 JSON 到自己保管的文件。备份含模板、记录、检查状态、设置及当前草稿。恢复会覆盖本机这些数据，建议先导出现有内容。没有跨设备自动同步，无痕窗口关闭、清理网站数据或切换站点地址都会影响可见记录。
+- **原生应用**。仓库包含 Android 配置和图标，可用 HBuilderX 处理原生打包。仓内发布工作流生成网页压缩包和校验文件。正式 Android 安装包需另行构建并妥善保管签名密钥。
 
 ## 本地开发
 
-要求 Node.js 22 或更高版本。
+使用 Node.js 22 或以上版本，在仓库根目录安装锁定依赖并启动 H5 开发服务器。
 
-```powershell
-git clone https://github.com/owdf/match-point.git
-cd match-point
+```sh
 npm ci
 npm run dev:h5
 ```
 
-验证与构建：
+浏览器打开终端显示的本地地址。提交前推荐执行 `npm run check`，也可按需单独运行以下命令。
 
-```powershell
-npm test
-npm run build:h5
-npm run verify:build
-```
+|命令|作用|
+|---|---|
+|`npm test`|运行时间换算、标记排序、评分与报告、备份恢复和跨页计时回归测试。存储和时钟使用测试替身。|
+|`npm run build:h5`|生成 `dist/build/h5/`，包括网页入口、静态图标、清单和服务工作线程。|
+|`npm run verify:build`|检查已有构建产物的入口、安装元数据、清单图标及静态资源。|
 
-构建结果位于 `dist/build/h5`。`npm run verify:build` 会检查入口、Web App Manifest、Service Worker 和 PWA 安装元数据是否齐全。
+部署到子目录时检查 `VITE_BASE_PATH`。[Pages 工作流](.github/workflows/pages.yml) 使用 `/match-point/`，[发布工作流](.github/workflows/release.yml) 使用相对路径 `./`。构建检查不会验证真机安装、浏览器后台调度或系统相册权限。
 
-重新生成 Android/iOS 图标：
+## 修改功能时从哪里看
 
-```powershell
-.\scripts\generate-icons.ps1
-```
+|目标|相关文件|
+|---|---|
+|路由、底部导航和应用启动|[pages.json](pages.json)、[main.js](main.js)、[App.vue](App.vue)|
+|普通计时、全屏计时、标记、草稿交接|[训练页面](pages/training/)、[计时逻辑](utils/training-timer.js)|
+|内置模板和旧记录兼容|[默认内容](utils/templates.js)、[数据规范化](utils/training-data.js)|
+|本机读写、导入和统计|[存储入口](utils/storage.js)、[备份校验与写入恢复](utils/backup.js)、[统计计算](utils/statistics.js)|
+|报告、评分分析与图片导出|[复盘计算](utils/report.js)、[导出](utils/export.js)|
+|网页缓存和构建检查|[服务工作线程](public/sw.js)、[产物检查](scripts/verify-build.mjs)|
 
-## 项目结构
+遇到问题时请附平台、版本和操作顺序。涉及备份时只提供已脱敏的最小示例。安全问题请按 [安全说明](SECURITY.md) 反馈。
 
-```text
-pages/                      页面与训练流程
-utils/storage.js            本地数据、备份与统计
-utils/report.js             阶段偏差、标记和复盘分析
-utils/time.js               时间换算与格式化
-utils/export.js             报告文本和图片导出
-public/                     PWA manifest 与 Service Worker
-test/                       Node.js 单元和回归测试
-unpackage/res/icons/        原生应用完整尺寸图标
-.github/workflows/          CI、Pages 部署和 Release
-```
-
-## 当前限制
-
-- 数据不会自动跨设备同步；需要手动导出和导入 JSON；
-- 浏览器无痕模式或主动清理站点数据会删除记录；
-- PWA 版受浏览器后台调度限制，但返回页面时会按时间戳补算离开时长；
-- 报告图片保存能力取决于平台，失败时可复制纯文本报告；
-- Android 正式 APK 尚未发布，原因是项目还没有由维护者保管的长期签名密钥。
-
-## 贡献与许可证
-
-提交改动前请运行 `npm run check`。Bug 报告请包含平台、浏览器或 HBuilderX 版本、复现步骤，以及脱敏后的备份样例（如问题与数据有关）。
-
-[MIT License](LICENSE) © 2026 Dongfang Wang.
+本项目使用 [MIT 许可证](LICENSE)。

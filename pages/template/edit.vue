@@ -46,6 +46,7 @@
 </template>
 
 <script setup>
+import { clone } from '../../utils/training-data.js'
 import { computed, ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { createEmptyTemplate, getTemplateById, saveTemplate } from '../../utils/storage.js'
@@ -55,10 +56,6 @@ const form = ref(createEmptyTemplate())
 const stageTotal = computed(() => {
   return form.value.stages.reduce((sum, item) => sum + (Number(item.minutes) || 0), 0)
 })
-
-function clone(data) {
-  return JSON.parse(JSON.stringify(data))
-}
 
 function addStage() {
   form.value.stages.push({

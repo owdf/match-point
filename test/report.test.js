@@ -41,3 +41,17 @@ test('stage deviation and report use actual stage timing', () => {
   assert.match(report, /演示/)
   assert.match(report, /超出 0分20秒/)
 })
+
+test('marker sorting preserves equal-time order by creation and supports old seconds', async () => {
+  const { getSortedMarkers, getMarkerTimeText } = await import('../utils/report.js')
+  const input = [
+    { id: 3, timeMilliseconds: 1200, createdAt: 'b' },
+    { id: 2, timeSeconds: '1.2', createdAt: 'a' },
+    { id: 1, timeMilliseconds: -1, timeSeconds: -2 },
+    null,
+    { id: 4, timeMilliseconds: 0, timeSeconds: 4, timeText: '自定义' }
+  ]
+  assert.deepEqual(getSortedMarkers(input).map(item => item.id), [1, 2, 3, 4])
+  assert.equal(getMarkerTimeText(input[4]), '自定义')
+  assert.equal(input[0].id, 3)
+})

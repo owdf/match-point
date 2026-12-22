@@ -1,8 +1,11 @@
-import { readFileSync, statSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { relative, resolve } from 'node:path'
 
 const output = resolve('dist/build/h5')
 const required = ['index.html', 'manifest.webmanifest', 'sw.js']
+for (const item of readdirSync('static', { withFileTypes: true, recursive: true })) {
+  if (item.isFile()) required.push(relative(process.cwd(), resolve(item.parentPath, item.name)))
+}
 
 for (const file of required) {
   const path = resolve(output, file)

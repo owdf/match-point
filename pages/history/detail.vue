@@ -60,7 +60,7 @@
         <view v-if="sortedMarkers.length" class="marker-list">
           <view v-for="marker in sortedMarkers" :key="marker.id" class="marker-row">
             <view class="marker-time">
-              <text class="marker-time-text">{{ getMarkerTime(marker) }}</text>
+              <text class="marker-time-text">{{ getMarkerTimeText(marker) }}</text>
             </view>
             <view class="marker-main">
               <view class="marker-line">
@@ -157,9 +157,9 @@
 import { computed, getCurrentInstance, ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { getTrainingRecordById, saveTrainingRecord } from '../../utils/storage.js'
-import { generateTrainingReport, getMarkerIntervals, getRecordStageDeviations, getSortedMarkers } from '../../utils/report.js'
+import { generateTrainingReport, getMarkerIntervals, getRecordStageDeviations, getSortedMarkers, getMarkerTimeText } from '../../utils/report.js'
 import { saveReportImage } from '../../utils/export.js'
-import { formatDuration, formatDurationWithMs, getFormattedDate } from '../../utils/time.js'
+import { formatDuration, getFormattedDate } from '../../utils/time.js'
 
 const instance = getCurrentInstance()
 const record = ref(null)
@@ -202,12 +202,6 @@ const reportText = computed(() => {
   if (!record.value) return ''
   return generateTrainingReport(record.value)
 })
-
-function getMarkerTime(marker) {
-  if (marker.timeText) return marker.timeText
-  if (marker.timeMilliseconds) return formatDurationWithMs(marker.timeMilliseconds || 0)
-  return marker.timeText || formatDuration(marker.timeSeconds || 0)
-}
 
 function formatDate(item) {
   return getFormattedDate(item.startedAt || item.createdAt)

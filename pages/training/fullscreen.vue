@@ -40,203 +40,22 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
-import { onHide, onLoad, onUnload } from '@dcloudio/uni-app'
-import { getCurrentTraining, saveCurrentTraining } from '../../utils/storage.js'
-import { calcStageDeviation } from '../../utils/report.js'
-import { formatDuration, formatMMSSMS, minutesToSeconds } from '../../utils/time.js'
+import { onHide, onShow, onUnload } from '@dcloudio/uni-app'
+import { useTrainingTimer } from '../../utils/training-timer.js'
+import { formatMMSSMS } from '../../utils/time.js'
 
-const training = ref(null)
-const elapsedMilliseconds = ref(0)
-const stageUsedMilliseconds = ref([])
-const currentStageIndex = ref(0)
-const running = ref(false)
-const started = ref(false)
-const startedAt = ref('')
-const timerBaseTimestamp = ref(0)
-const elapsedBaseMilliseconds = ref(0)
-const stageBaseMilliseconds = ref([])
-let timer = null
-let lastPersistAt = 0
-
-const totalSeconds = computed(() => Number(training.value?.totalSeconds) || 0)
-const totalMilliseconds = computed(() => totalSeconds.value * 1000)
-const elapsedSeconds = computed(() => Math.floor(elapsedMilliseconds.value / 1000))
-const stages = computed(() => training.value?.stages || [])
-const currentStage = computed(() => stages.value[currentStageIndex.value] || { name: '', minutes: 0 })
-const currentStagePlanMilliseconds = computed(() => minutesToSeconds(currentStage.value.minutes || 0) * 1000)
-const currentStageUsedMilliseconds = computed(() => stageUsedMilliseconds.value[currentStageIndex.value] || 0)
-const totalRemainingMilliseconds = computed(() => Math.max(0, totalMilliseconds.value - elapsedMilliseconds.value))
-const stageRemainingMilliseconds = computed(() => Math.max(0, currentStagePlanMilliseconds.value - currentStageUsedMilliseconds.value))
-const isOvertime = computed(() => elapsedMilliseconds.value > totalMilliseconds.value)
-
-const totalProgress = computed(() => {
-  if (!totalMilliseconds.value) return 0
-  return Math.min(100, Math.round((elapsedMilliseconds.value / totalMilliseconds.value) * 100))
-})
-
-const statusText = computed(() => {
-  if (isOvertime.value) return '已超时'
-  if (running.value) return '训练中'
-  if (started.value) return '已暂停'
-  return '未开始'
-})
-
-const primaryButtonText = computed(() => {
-  if (running.value) return '暂停'
-  if (started.value) return '继续'
-  return '开始'
-})
-
-function clone(data) {
-  return JSON.parse(JSON.stringify(data))
-}
-
-function getSavedTimestamp(record) {
-  const value = Date.parse(record.lastSavedAt || record.createdAt || record.startedAt || '')
-  return Number.isNaN(value) ? 0 : value
-}
-
-function createMarkerId() {
-  return `marker_${Date.now()}_${Math.random().toString(16).slice(2, 8)}`
-}
-
-function resetTimerBase(timestamp = Date.now()) {
-  timerBaseTimestamp.value = timestamp
-  elapsedBaseMilliseconds.value = elapsedMilliseconds.value
-  stageBaseMilliseconds.value = [...stageUsedMilliseconds.value]
-}
-
-function buildTrainingRecord() {
-  if (!training.value) return null
-  const now = new Date().toISOString()
-  const nextStages = stages.value.map((stage, index) => ({
-    ...stage,
-    plannedSeconds: stage.plannedSeconds || minutesToSeconds(stage.minutes || 0),
-    usedSeconds: Math.floor((stageUsedMilliseconds.value[index] || 0) / 1000),
-    usedMilliseconds: stageUsedMilliseconds.value[index] || 0
-  }))
-
-  return {
-    ...clone(training.value),
-    startedAt: startedAt.value || training.value.startedAt || now,
-    usedSeconds: elapsedSeconds.value,
-    usedMilliseconds: elapsedMilliseconds.value,
-    currentStageIndex: currentStageIndex.value,
-    started: started.value,
-    running: running.value,
-    isOvertime: elapsedMilliseconds.value > totalMilliseconds.value,
-    stages: nextStages,
-    stageDeviations: calcStageDeviation(nextStages),
-    lastSavedAt: now
-  }
-}
-
-function persist(force = false) {
-  if (!training.value) return
-  const now = Date.now()
-  if (!force && now - lastPersistAt < 1000) return
-  lastPersistAt = now
-  const nextRecord = buildTrainingRecord()
-  if (nextRecord) {
-    training.value = nextRecord
-    saveCurrentTraining(nextRecord)
-  }
-}
-
-function syncElapsed(timestamp = Date.now()) {
-  if (!running.value) return
-  const delta = Math.max(0, timestamp - timerBaseTimestamp.value)
-  elapsedMilliseconds.value = elapsedBaseMilliseconds.value + delta
-  stageUsedMilliseconds.value[currentStageIndex.value] = (stageBaseMilliseconds.value[currentStageIndex.value] || 0) + delta
-  persist()
-}
-
-function startInterval() {
-  clearInterval(timer)
-  resetTimerBase()
-  timer = setInterval(() => {
-    syncElapsed()
-  }, 37)
-}
-
-function toggleTimer() {
-  if (!training.value) return
-  if (running.value) {
-    syncElapsed()
-    running.value = false
-    clearInterval(timer)
-    persist(true)
-    return
-  }
-
-  if (!started.value) {
-    started.value = true
-    startedAt.value = new Date().toISOString()
-  }
-
-  running.value = true
-  startInterval()
-  persist(true)
-}
+const {
+  training, currentStage, currentStageUsedMilliseconds, running, isOvertime, toggleTimer,
+  addMarker: markTime, restore, suspend, totalRemainingMilliseconds, stageRemainingMilliseconds,
+  totalProgress, statusText, primaryButtonText
+} = useTrainingTimer()
 
 function addMarker() {
-  if (!training.value) return
-  syncElapsed()
-  const timeSeconds = Math.floor(elapsedMilliseconds.value / 1000)
-  const marker = {
-    id: createMarkerId(),
-    timeSeconds,
-    timeMilliseconds: elapsedMilliseconds.value,
-    timeText: formatDuration(timeSeconds),
-    stageName: currentStage.value.name || '',
-    type: '重要节点',
-    note: '',
-    createdAt: new Date().toISOString()
-  }
-  training.value.markers = [...(training.value.markers || []), marker]
-  persist(true)
-  uni.showToast({ title: '已标记当前时间', icon: 'success' })
-}
-
-function restore() {
-  const current = getCurrentTraining()
-  if (!current) {
-    training.value = null
-    return
-  }
-
-  training.value = current
-  currentStageIndex.value = Math.min(
-    Math.max(Number(current.currentStageIndex) || 0, 0),
-    Math.max(0, (current.stages || []).length - 1)
-  )
-  elapsedMilliseconds.value = Math.max(0, Math.floor(Number(current.usedMilliseconds) || (Number(current.usedSeconds) || 0) * 1000))
-  stageUsedMilliseconds.value = (current.stages || []).map((stage) => {
-    return Math.max(0, Math.floor(Number(stage.usedMilliseconds) || (Number(stage.usedSeconds) || 0) * 1000))
-  })
-
-  running.value = Boolean(current.running)
-  started.value = Boolean(current.startedAt) || elapsedMilliseconds.value > 0
-  startedAt.value = current.startedAt || ''
-
-  if (running.value) {
-    const savedAt = getSavedTimestamp(current)
-    const awayMilliseconds = savedAt ? Math.max(0, Date.now() - savedAt) : 0
-    if (awayMilliseconds) {
-      elapsedMilliseconds.value += awayMilliseconds
-      stageUsedMilliseconds.value[currentStageIndex.value] = (stageUsedMilliseconds.value[currentStageIndex.value] || 0) + awayMilliseconds
-    }
-    startInterval()
-  } else {
-    resetTimerBase()
-  }
+  if (markTime('重要节点')) uni.showToast({ title: '已标记当前时间', icon: 'success' })
 }
 
 function exitFullscreen() {
-  syncElapsed()
-  persist(true)
-  clearInterval(timer)
+  suspend()
   uni.navigateBack({
     fail() {
       if (training.value?.templateId) {
@@ -252,18 +71,9 @@ function goHome() {
   uni.switchTab({ url: '/pages/index/index' })
 }
 
-onLoad(restore)
-
-onHide(() => {
-  syncElapsed()
-  persist(true)
-})
-
-onUnload(() => {
-  syncElapsed()
-  persist(true)
-  clearInterval(timer)
-})
+onShow(() => restore())
+onHide(() => suspend())
+onUnload(() => suspend())
 </script>
 
 <style scoped>

@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite'
 import uniModule from '@dcloudio/vite-plugin-uni'
-import { copyFileSync } from 'node:fs'
+import { copyFileSync, cpSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 const uni = typeof uniModule === 'function' ? uniModule : uniModule.default
@@ -13,6 +13,7 @@ function copyPwaAssets() {
       for (const file of ['manifest.webmanifest', 'sw.js']) {
         copyFileSync(resolve('public', file), resolve(options.dir, file))
       }
+      cpSync(resolve('static'), resolve(options.dir, 'static'), { recursive: true })
       copyFileSync(resolve('static/logo.png'), resolve(options.dir, 'icon.png'))
     }
   }
