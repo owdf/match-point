@@ -92,20 +92,20 @@
 <script setup>
 import { computed, getCurrentInstance, ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
-import { clearCurrentTraining, getCurrentTraining, getTrainingRecordById, saveTrainingRecord } from '../../utils/storage.js'
+import { clearCurrentTraining, getCurrentTraining, getTrainingRecordById } from '../../utils/storage.js'
 import {
-  generateTrainingReport,
   getRecordStageDeviations,
   getScoreReasonSummary,
   getMarkerTimeText,
   getSortedMarkers
 } from '../../utils/report.js'
-import { saveReportImage } from '../../utils/export.js'
+import { useReportActions } from '../../utils/report-actions.js'
 import { formatDuration, getFormattedDate } from '../../utils/time.js'
 
-const instance = getCurrentInstance()
 const record = ref(null)
-const savingImage = ref(false)
+const { reportText, savingImage, copyReport, exportReportImage } = useReportActions(
+  record, 'reportCanvas', getCurrentInstance()?.proxy
+)
 
 const sortedMarkers = computed(() => {
   if (!record.value) return []
@@ -126,11 +126,6 @@ const scoreReasons = computed(() => {
   return getScoreReasonSummary(record.value.scores || []).slice(0, 8)
 })
 
-const reportText = computed(() => {
-  if (!record.value) return ''
-  return generateTrainingReport(record.value)
-})
-
 const usedText = computed(() => {
   if (!record.value) return '0分0秒'
   return formatDuration(record.value.usedSeconds || 0)
@@ -140,41 +135,6 @@ const dateText = computed(() => {
   if (!record.value) return ''
   return getFormattedDate(record.value.startedAt || record.value.createdAt)
 })
-
-function copyReport() {
-  uni.setClipboardData({
-    data: reportText.value,
-    success() {
-      uni.showToast({ title: '已复制', icon: 'success' })
-    }
-  })
-}
-
-async function exportReportImage() {
-  if (!record.value || savingImage.value) return
-  savingImage.value = true
-  try {
-    const result = await saveReportImage(record.value, 'reportCanvas', instance?.proxy)
-    record.value = saveTrainingRecord({
-      ...record.value,
-      reportImagePath: result.tempFilePath
-    })
-
-    if (result.saved) {
-      uni.showToast({ title: '已保存到相册', icon: 'success' })
-    } else {
-      uni.showModal({
-        title: '图片已生成',
-        content: `${result.error || '当前平台未完成保存'}，可继续复制报告文本或在支持的 App 环境保存。`,
-        showCancel: false
-      })
-    }
-  } catch (error) {
-    uni.showToast({ title: '导出失败，请复制报告文本', icon: 'none' })
-  } finally {
-    savingImage.value = false
-  }
-}
 
 function goHome() {
   clearCurrentTraining()

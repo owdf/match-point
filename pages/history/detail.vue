@@ -156,14 +156,15 @@
 <script setup>
 import { computed, getCurrentInstance, ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
-import { getTrainingRecordById, saveTrainingRecord } from '../../utils/storage.js'
-import { generateTrainingReport, getMarkerIntervals, getRecordStageDeviations, getSortedMarkers, getMarkerTimeText } from '../../utils/report.js'
-import { saveReportImage } from '../../utils/export.js'
+import { getTrainingRecordById } from '../../utils/storage.js'
+import { getMarkerIntervals, getRecordStageDeviations, getSortedMarkers, getMarkerTimeText } from '../../utils/report.js'
+import { useReportActions } from '../../utils/report-actions.js'
 import { formatDuration, getFormattedDate } from '../../utils/time.js'
 
-const instance = getCurrentInstance()
 const record = ref(null)
-const savingImage = ref(false)
+const { reportText, savingImage, copyReport, exportReportImage } = useReportActions(
+  record, 'detailReportCanvas', getCurrentInstance()?.proxy
+)
 const defaultCategories = ['训练前', '训练中', '训练后']
 
 const checklistGroups = computed(() => {
@@ -198,48 +199,8 @@ const stageDeviations = computed(() => {
   return getRecordStageDeviations(record.value)
 })
 
-const reportText = computed(() => {
-  if (!record.value) return ''
-  return generateTrainingReport(record.value)
-})
-
 function formatDate(item) {
   return getFormattedDate(item.startedAt || item.createdAt)
-}
-
-function copyReport() {
-  uni.setClipboardData({
-    data: reportText.value,
-    success() {
-      uni.showToast({ title: '已复制', icon: 'success' })
-    }
-  })
-}
-
-async function exportReportImage() {
-  if (!record.value || savingImage.value) return
-  savingImage.value = true
-  try {
-    const result = await saveReportImage(record.value, 'detailReportCanvas', instance?.proxy)
-    record.value = saveTrainingRecord({
-      ...record.value,
-      reportImagePath: result.tempFilePath
-    })
-
-    if (result.saved) {
-      uni.showToast({ title: '已保存到相册', icon: 'success' })
-    } else {
-      uni.showModal({
-        title: '图片已生成',
-        content: `${result.error || '当前平台未完成保存'}，可继续复制报告文本或在支持的 App 环境保存。`,
-        showCancel: false
-      })
-    }
-  } catch (error) {
-    uni.showToast({ title: '导出失败，请复制报告文本', icon: 'none' })
-  } finally {
-    savingImage.value = false
-  }
 }
 
 function goBack() {
